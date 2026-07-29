@@ -29,5 +29,52 @@ model User {
   createAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  
+  conversations Conversation[]
+}
+
+model Conversation{
+  id String @id @default(uuid())
+  userId String 
+  title String @default("New Chat")
+  model String?
+  systemPrompt String? 
+  isPinned Boolean @default(false)
+  isArchived Boolean @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  lastMessageAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)  
+  message Message[]
+  @@index([userId,lastMessageAt(sort:Desc)])
+  @@index([userId,isPinned, lastMessageAt(sort:Desc)])
+}
+
+enum MessageRole {
+  SYSTEM
+  USER
+  ASSISTANT
+  TOOL
+}
+
+enum MessageStatus {
+  PENDING
+  COMPLETE
+  ERROR
+}
+
+model Message {
+  id String @id @default(uuid())
+  conversationId String
+  role MessageRole
+  content String @db.Text
+  parts Json
+  metadata Json?
+  status MessageStatus @default(COMPLETE)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  conversation Conversation @relation(fields:[conversationId],references:[id],onDelete:Cascade)
+
+  @@index([conversationId,createdAt(sort:Desc)])
 }
